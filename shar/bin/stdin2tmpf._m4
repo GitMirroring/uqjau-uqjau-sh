@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+set -ue
+
+help() {
+
+    sed -n "
+        2,\$ {
+            s/\$ourname/${0##*/}/g;
+            s/^    //; p;
+        }" <<\____eohd
+
+    NAME
+       $ourname -  
+
+    SYNOPSIS
+
+    DESCRIPTION
+
+        STDIN copied to $TMPF; then runs:
+
+            "$@" $TMPF; exit $?
+
+        If $# == 0 then set $@ to 'cat'.
+
+        First use: to allow m4 to be run as a filter.  Second use: saving
+        contents of pipe to tempfile for debugging.
+
+        -v
+            Verbose; echo tempfile name. Also leaves the temp file behind
+            after exit.
+
+        -n NAME
+            Temp file will contain NAME string, and will remain after exit.
+
+    Rating: tone: tiny, almost 1off, hack used: somewhat stable: y TBDs: n interesting: somewhat
+
+    UPDATED: _m4_date
+____eohd
+}
+
+if [[ ${1:-} == --help ]]; then
+    shift
+    help ""
+    exit
+fi
+
+# ====================================================================
+# RCS INFORMATION (do not touch fields bounded by $)
+# --------------------------------------------------------------------
+#     $Date: 2013/08/07 00:26:24 $   (GMT)
+# $Revision: 1.7 $
+#   $Author: rodmant $ (aka last changed by)
+#   $Locker: rodmant $
+#   $Source: /usr/local/7Rq/package/cur/sh-2010.12.12/shar/bin/RCS/stdin2tmpf._m4,v $
+#      $Log: stdin2tmpf._m4,v $
+#      Revision 1.7  2013/08/07 00:26:24  rodmant
+#      *** empty log message ***
+#
+#      Revision 1.4  2011/01/25 01:46:27  rodmant
+#      *** empty log message ***
+#
+# --------------------------------------------------------------------
+
+# ====================================================================
+# Copyright (c) 2011, 2017 _Tom_Rodman_email
+# --------------------------------------------------------------------
+
+# -- Software License --
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# ---
+
+_SH_MIN_OURVARS
+
+# ==================================================
+# Process optional parameters.
+# ==================================================
+
+OPTIND=1
+    # OPTIND=1 only needed for 2nd and subsequent getopt invocations
+    # since shell's start up sets it to 1
+
+OPT_v= OPT_n=
+#     leading : => 'getopts silent error reporting'
+while getopts :vn: opt_char
+do
+    # Uncomment echo below to debug:
+    # echo "opt_char:[$opt_char] OPTARG:[${OPTARG:-}] OPTIND:[$OPTIND]"
+    case $opt_char in
+        \?)
+            echo $ourname: unsupported option \(-$OPTARG\) >&2
+            [[ -n ${FUNCNAME:-} ]] && return 1 || exit 3
+        ;;
+        :)
+            echo $ourname: missing argument for option \(-$OPTARG\) >&2
+            # Only works if the switch is last arg  on command line.
+            [[ -n ${FUNCNAME:-} ]] && return 1 || exit 3
+        ;;
+    esac
+
+    case ${OPTARG:-} in
+        -*)
+            {
+                echo $ourname: [$OPTARG] not supported as arg to [-$opt_char]
+                echo since it begins with -.
+            } >&2
+            [[ -n ${FUNCNAME:-} ]] && return 1 || exit 3
+        ;;
+    esac
+
+    # Save info in an "OPT_*" env var.
+    eval OPT_${opt_char}="\"\${OPTARG:-TRUE}\""
+done
+
+# $OPTIND is index of next arg to be processed (1 == 1st arg)
+shift $(( $OPTIND -1 ))
+unset opt_char
+
+# ####################################################################
+# Main procedure.
+#   script start
+# ####################################################################
+
+# main
+(
+    if [[ -z $OPT_v && -z $OPT_n ]];then
+    
+        trap 'rm -f $TMPF' EXIT
+    fi
+    
+    mkdir -p ~/tmp
+    
+    tmpfname=
+
+    [[ -z $OPT_n ]] || tmpfname=$OPT_n
+    
+    TMPF=$(mktemp ~/tmp/$ourname.${tmpfname:+${tmpfname}.}XXXX)
+    
+    cat - > $TMPF
+    
+    # ---------------------------------------------------------------------- 
+    # Reset STDIN to parent tty so the 'job' can "see" it.
+    # ---------------------------------------------------------------------- 
+
+    [[ "${OSTYPE:-}" = cygwin ]] && __ps=procps || __ps=ps
+    ppid=$( $__ps -o ppid=  -p $$ )
+    shelltty=$( command $__ps -o tty=  -p $ppid )
+    if [[ $shelltty != \? ]];then
+        shelltty=/dev/$shelltty
+        exec < $shelltty
+    fi
+    unset shelltty ppid
+    
+    # ###################################################################### 
+    # run the job
+    # ###################################################################### 
+
+    (( $# > 0 )) || set -- cat
+
+    "$@" $TMPF; retval=$?
+
+    [[ -z $OPT_v ]] || echo "$ourname:Tempfile is [$TMPF]" >&2
+    
+    # ==================================================
+    # main done.
+    # ==================================================
+    exit $retval
+    
+    : :end main
+)
+

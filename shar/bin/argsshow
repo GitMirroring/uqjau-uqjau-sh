@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+set -eu
+
+# ====================================================================
+# Copyright (c) 2009, 2016, 2017 Tom Rodman <Rodman.T.S@gmail.com>
+# --------------------------------------------------------------------
+
+# -- Software License --
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# ---
+
+# ====================================================================
+# RCS INFORMATION (do not touch fields bounded by $)
+# --------------------------------------------------------------------
+#     $Date: 2012/01/18 14:07:07 $   (GMT)
+# $Revision: 1.5 $
+#   $Author: rodmant $ (aka last changed by)
+#   $Locker: rodmant $
+#   $Source: /usr/local/7Rq/package/cur/sh-2010.12.12/shar/bin/RCS/argsshow._m4,v $
+#      $Log: argsshow._m4,v $
+#      Revision 1.5  2012/01/18 14:07:07  rodmant
+#      *** empty log message ***
+#
+# --------------------------------------------------------------------
+
+_argsshow_nextversion() {
+    # --------------------------------------------------------------------
+    # Synopsis: Show commandline arguments, 1 per line. Debugging tool.
+    #   Keep in mind that an arg may be a multiline string.
+    # --------------------------------------------------------------------
+
+    local a i count prefix
+    (
+    set -u
+
+    (( $# > 0 )) || { echo $FUNCNAME: no args provided.; return 0; }
+
+    if [[ $1 == -p ]];then
+        prefix=$2
+        # handy when calling more than once on commandline to differentiate instances
+        shift 2
+    fi
+
+    for a
+    do
+        let i++ || :
+        count=$(printf "_%02d" $i)
+
+        echo "${prefix:+${prefix}>}$count:$a"
+    done | cat -A
+    )
+
+    # ex
+    #     $FUNCNAME ${orig_args+"${orig_args[@]}"}
+}
+
+_argsshow() { 
+
+    <<\____eohd
+
+    SYNOPSIS
+    DESCRIPTION
+        Show commandline arguments, 1 per line. Debugging tool.
+        Keep in mind that an arg may be a multiline string.
+
+    # --------------------------------------------------------------------
+    # Rating: tone: tool used: often stable: y TBDs: n noteworthy: y
+    # -------------------------------------------------------------------- 
+
+____eohd
+
+    (
+        local a i=0 count prefix
+
+        local opt_true=1 opt_char= badOpt=
+        OPTIND=1
+          # OPTIND=1 for 2nd and subsequent getopt invocations; 1 at shell start
+
+        OPT_p=
+        OPT_0=
+
+        while getopts 0p: opt_char                               # no leading : => normal getopts error reporting
+        do
+            # save info in an "OPT_*" env var.
+            [[ $opt_char != \? ]] && eval OPT_${opt_char}="\"\${OPTARG:-$opt_true}\"" ||
+                badOpt=1
+        done
+        shift $(( $OPTIND -1 ))
+
+        # If badOpt:  If in function return 1, else exit 1:
+        [[ -z $badOpt ]] || { : help; return 1 &>/dev/null || exit 1; }
+
+        unset opt_true opt_char badOpt
+        : end of parsing options
+
+        set -u
+        prefix=$OPT_p
+            # handy when calling more than once on commandline to differentiate instances
+
+        for a
+        do
+            let i++ || :
+
+            if [[ -n $OPT_0 ]];then
+                key=$(( $i -1 ))
+            else
+                key=$i
+            fi
+
+            keyout=$(printf "_%02d" $key)
+
+            echo "${prefix:+${prefix}>}$keyout:$a"
+        done
+    )
+    return
+
+    : end: '_argsshow()'
+}
+
+_argsshow "$@" |cat -A

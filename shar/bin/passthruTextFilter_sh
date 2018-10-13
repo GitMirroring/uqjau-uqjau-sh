@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+set -ue
+
+# --------------------------------------------------------------------
+# Synopsis: Test script to demonstrate that bash can read text lines
+# from STDIN exactly, safely pass each line as a CLI arg to it's own
+# echo function, and echo back exactly what it came from STDIN.
+# --------------------------------------------------------------------
+# Usage: ourname [-R] [-I]
+# --------------------------------------------------------------------
+# Options:
+#   -R            Use bash 'read' instead of 'read -r'.
+#   -I            Use default value for IFS for bash 'read'
+# --------------------------------------------------------------------
+# Notes: Both the -R and the -I switches will break the filter.  The '-R'
+# switch shows that 'read -r' is the best approach, since it does not
+# handle the '\' char as a metachar: "If the -r option is given, this
+# signifies `raw' input, and backslash escaping is disabled.".  If -I is
+# used IFS is not set to "", and then trailing and leading spaces are
+# ignored by 'read'.
+# --------------------------------------------------------------------
+
+# ====================================================================
+# Copyright (c) 2014 Tom Rodman <Rodman.T.S@gmail.com>
+# --------------------------------------------------------------------
+
+# == Software License ==
+# This file is part of uqjau.
+#
+# uqjau is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# uqjau is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with uqjau.  If not, see <http://www.gnu.org/licenses/>.
+# --------------------------------------------------------------------
+
+
+# ==================================================
+# parse commandline switches
+# ==================================================
+
+OPT_R= OPT_I= OPT_v=
+while getopts vIR opt_char
+do
+   # save info in an "OPT_*" env var.
+   [[ $opt_char != \? ]] && eval OPT_${opt_char}="\"\${OPTARG:-TRUE}\"" ||
+     exit 1 &>/dev/null
+done
+shift $(( $OPTIND -1 ))
+unset opt_char
+
+if [[ -n ${OPT_R:-}  ]];then
+  OPT_r=""
+else
+  OPT_r=-r
+fi
+
+###
+  
+_echo()
+{
+  # adds back the \n, that read "removes"
+  echo "$1"
+}
+
+### main
+[[ -n ${OPT_v:-} ]] && set -x || :
+[[ -n ${OPT_I:-} ]] || IFS=""
+while read $OPT_r line;do
+  _echo "$line"
+done
+
+
+### test example
+#
+#  # 08:15:57 Sat 140419 3j 2 3237 w1 ~/db
+#  # odin rodmant $ l randomtext0.gz
+#  -rw-r--r-- 1 rodmant staff 555K Apr 19 07:24 randomtext0.gz
+#  # 08:16:02 Sat 140419 3j 2 3237 w1 ~/db
+#  # odin rodmant $ zcat  randomtext0.gz |head -2
+#      RRQi/ {QeX= %.*2 LA*N> tIfo (4RN t$rN TB3L QW\% m(6DK p]!h  <hp \1ZV=       'zZr S*glKv  hs,Z -@85 ^P>. L%7| )      yC z"ql '+URc )J{73. [- { Ojk! Z*!r RNA?6h a*~Q O_@d s$V\   k?j r2zjT1 Domw] D^rj %_XrE -_F| Zu{k ;1+y6 c00z t)OD efqEb g>Pa iQPW (lBMS y'8*{ ``{'u dX6% EL?9 o=%"U#< 8]|U7c zV-@n _Q,3UZ a|q^ L$(fg H"37 so`w S:V< u*=Od Y5p: B&_! 6a  $) ]ZQM ~"GF' a^IZ qP=0 t{m2 j?\}p N79m|} w|}> esF#K tBuBV> 60u: KiX)yJ 4a=> v40          KF[j_ kdI{ Ld", IA7r  DxKB cA2' K3<4 RTYK2 {F`~< NbEy qTap ab@pB SJ,G%[ R$D% 13ko vU/\ [n\M uPc8  .       _: VMfG 3zqa zkFT= [[k{F2 UR`= Ll5k D#:g Cp$s gtxS "yFi *bqA ?]u5 4@v2 -/k3 xaJ+ @2;F r\|T SEjY RN&T( th}04 ]A{1u 6q#A 0rxR ajHi 7zX42q Ia$q G`xb: Z;I-| $N7)- uC:Nx &E%G EY_e ARQ@e |N{q gN^Y qHMj \}:qI. YJW      KYlqk %56> Kx@> /YPI n'UO ,4STF t9:l#" DZpt8t Vw3[ HZDL 00n+vM `l}4 9v?k  e5yA 3N\j76 e &    Vj#m $[qJ \I<z ;       s@ _qpJ  ]m3Z eltX hH@/ LyK(D :aw[] " ,o !mG_ <FPd  #kP% +%vn 2l!? D\Qs )T90 3fzwv u*p=\ aIUb Hf>S G_       T \8%o ~W%xb .UK) 9y;? |s~k HLj{h o4ffl J3^7=w_ 6w_VMw,  )m~E .xEX !:{)~*x= ""HgP &VEUV vv-N(
+#      l5C< \ya_ t3)v k\6A bGgO Xy):7t W+PTz7=C T5P<3 <9e( !PL[)* XL+K D9y$ H(#m Q03x 48i.xny 6l7c\ \sAV JF$f m6N5~ -JKDI x`qI A:X; b8nm '_OH Gx5< )Bl4 '9|K .~0  !fh3:N7 _H'j cm1O !i/2y #%     X N=B#$ OJ'7~ &;5EY 8@^y `-IJ nA?GVC ^Iko- a    %A QV[? E-+|* rYL)P \V!"LA fH(l k1x> +27/p# b-+sy2 #05: s~jc< M+{H HGVn _"2F icI@ _Q_saXY 8$;6c Po.k4 mEwN -        D/ op1Yaz~  Kp]! /P.v wyPB q@cH ?uqi (!s] CG:/ 4R@) XQx6 6b&<Z 5J/=Ue s5eCf QQ('w eTt+ Ed#r0 ]jUv' $zvfu ?IaP\ {rf# -2w[ >!>{ yQJ4_({ ,3Iy 4Ea^ b;b& xDW\? 2ADK PL|O C}H6~ g+W` G@*          hAKu d~:C ub<x!l 7ss/e ,g*d #Wx| 7C|j sEb!5 E  TY LJ=r :q{6 <lu}W m#`. g@~cC 4^36 "K'nv 2Wi. kZAQ qD,* dU@F =0 * h6_`5 eycB U}_Mnr XooX A<4W# F3L6 <W,9 FI[| hzlWe ,L  ~ Wz;E R/ZU jpEyb /f&_ Q7)! G|{z' 0xO;7v| U(-_:D \8Tu VF{[`,lI nBU) tBTV`m q{</$G@j LB%c $7fR ]<&u _PFog X}03' R"0< V8bjOb 2x68]` IMI` RK%i ,:-h "@uq Saj]d jOC1F SE;po= (as, mlFoC j2X" [ n7 ffoZ aGig +?^Mr 7 tsVL&" WO_i HCx/3 @i$=py N<z? MELic 75YH 7doxq 8x%< :ho2v HL#P aP#I W8^. W2y.^: &x:cl /O<X a<QiE7q +        3[-z 3^3FCS |';y qmu8K +t+T >0HR #4`F /s+        dI)a] Q`Pa o= 0 4`\@
+#  # 08:16:16 Sat 140419 3j 2 3237 w1 ~/db
+#  # odin rodmant $ zcat randomtext0.gz|md5sum; zcat randomtext0.gz|passthruTextFilter_sh|md5sum
+#  50b94114c3ab5a6d57ef46db7890ebd2  -
+#  50b94114c3ab5a6d57ef46db7890ebd2  -
+#

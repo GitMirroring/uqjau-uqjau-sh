@@ -1,0 +1,42 @@
+#! /usr/bin/env bash
+
+# --------------------------------------------------------------------
+# Synopsis: Start interactive bash shell and report on resulting env.
+# --------------------------------------------------------------------
+
+ourname=${0##*/}
+
+# ====================================================================
+# Copyright (c) 2014 Tom Rodman <Rodman.T.S@gmail.com>
+# --------------------------------------------------------------------
+
+# -- Software License --
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# ---
+
+job='
+  : /so-called/ INTERACTIVE_SHELL_STARTED
+  : dumping aliases
+  alias
+  : dumping env, which also shows functions
+  set
+  : '$ourname': all done ..
+  exit
+'
+
+set -x
+env -i TERM=dumb HOME=$HOME \
+  $BASH -c \
+    'echo "'"$job"'" |'"exec -l $BASH --login -ix"
+

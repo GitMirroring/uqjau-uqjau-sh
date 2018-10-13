@@ -1,0 +1,8 @@
+#!/bin/bash
+
+if bash -c 'set -e;(false);true' ; then
+  echo test FAILED. Under errexit, a simple failed subshell should fail script. >&2
+  exit 1
+else
+  exit 0
+fi

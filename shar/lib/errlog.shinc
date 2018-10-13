@@ -1,0 +1,240 @@
+#!/bin/false -meant2besourced
+
+# ====================================================================
+# Copyright (c) 2009, 2010 Tom Rodman <Rodman.T.S@gmail.com>
+# --------------------------------------------------------------------
+
+# == Software License ==
+# This file is part of uqjau.
+#
+# uqjau is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# uqjau is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with uqjau.  If not, see <http://www.gnu.org/licenses/>.
+# ---
+
+# ====================================================================
+# RCS INFORMATION (do not touch fields bounded by $)
+# --------------------------------------------------------------------
+#     $Date: 2012/07/22 12:14:07 $   (GMT)
+# $Revision: 1.9 $
+#   $Author: rodmant $ (aka last changed by)
+#   $Locker: rodmant $
+#   $Source: /usr/local/7Rq/package/cur/sh-2010.12.12/shar/lib/RCS/errlog.shinc._m4,v $
+#      $Log: errlog.shinc._m4,v $
+#      Revision 1.9  2012/07/22 12:14:07  rodmant
+#      *** empty log message ***
+#
+#      Revision 1.7  2010/10/23 10:35:55  rodmant
+#      *** empty log message ***
+#
+# --------------------------------------------------------------------
+
+errlog()
+{
+  # -------------------------------------------------------------------- 
+  # Synopsis: echo msg to STDERR and append it to log file "$_errlog"
+  # -------------------------------------------------------------------- 
+  # Options:
+  #                default msg prefix is "$ourname:"
+  #
+  # -e, -w, or -f  append "ERROR:", "WARNING:" or "FYI" to default prefix
+  #
+  # -              when "-" is last arg, get message from STDIN,
+  #                otherwise get message from "$*"
+  #                (typically you want a single leading space in msg)
+  #
+  # -v             prefix is 2 lines, w/date and time on first line
+  # -s             force prefix into 1 line (only used w/-v)
+  #
+  # -q             omit prefix
+  # -p             entirely redefine prefix
+  # -b             append blank line after msg
+  #
+  # Env:
+  #  $_errlog (global env var for log file)
+
+  local ourname=${0##*/}
+  local prefix one_line from did_a_line tmp
+  local OPT_p OPT_q OPT_s OPT_v
+  local OPT_w OPT_e OPT_b OPT_f
+
+  while getopts :ewfsqvbp: OPTCHAR
+  do
+    case $OPTCHAR in
+      \?) 
+        >&2 echo "Unexpected option(-$OPTARG)."
+        return 1
+          # OPTCHAR is set to '?' if a nonexistent switch is specified
+          # and 1st arg to getopts starts with ":"
+      ;;
+      :) 
+        >&2 echo "$ourname:$FUNCNAME: Missing parameter for option(-$OPTARG)."
+        return 1
+      ;;
+    esac
+
+    # Record the info in an "OPT_*" env var.
+    eval OPT_${OPTCHAR}="\"\${OPTARG:-1}\""
+  done
+  shift $(($OPTIND - 1))  
+  unset OPTCHAR
+  OPTIND=1
+
+  tmp=${OPT_e:-}${OPT_w:-}${OPT_f:-}
+    # each var above is either an empty string, or the digit "1"
+  if test ${#tmp} -gt 1
+  then
+    echo $ourname:$FUNCNAME:ERROR: -e, f, and -w are mutually exclusive >&2
+    return 1
+  fi
+
+  tmp=${OPT_q:-}${OPT_v:-}${OPT_p:+1}
+    # each var above is either an empty string, or the digit "1"
+  if test ${#tmp} -gt 1
+  then
+    echo $ourname:$FUNCNAME:ERROR: only one of -q, -v, or -p allowed >&2
+    return 1
+  fi
+   
+  from="$ourname${OPT_e:+:ERROR}${OPT_w:+:WARNING}${OPT_f:+:FYI}"
+
+  if   test -n "${OPT_q:-}"
+  then
+    # -q => no prefix
+    prefix=""
+  elif test -n "${OPT_p:-}"
+  then
+    # -p
+    # has advantage over -q, for multiline STDIN
+    prefix=$OPT_p
+  elif test -n "${OPT_v:-}"
+  then
+    # -v => verbose
+    if test "${OPT_s:-0}" = 1
+    then
+      space_or_newline=" "
+    else
+      space_or_newline=$'\012'
+    fi
+    prefix="$(date '+%y%m%d %H:%M:%S')${space_or_newline}$from:"
+  else
+    # default
+    prefix="$from:"
+  fi
+
+  if test "${1:-}" = "-"
+  then
+
+    # -------------------------------------------------------------------- 
+    # message from STDIN since 1st arg "-"
+    # -------------------------------------------------------------------- 
+    did_a_line=0 
+    while IFS="" read -r one_line
+    do 
+      if test "$did_a_line" = 0
+      then
+        echo "${prefix}$one_line"
+        let ++did_a_line
+      else
+        if test -n "${prefix}";then
+          echo "  $one_line" 
+            # indent lines following 1st line, only if 1st line has a prefix
+        else
+          echo "$one_line"
+        fi
+      fi 
+    done | tee -a $_errlog >&2
+
+  else
+    # -------------------------------------------------------------------- 
+    # msg from "$*"
+    # -------------------------------------------------------------------- 
+    echo "${prefix}$*" | tee -a $_errlog >&2 
+  fi
+
+  test -n "${OPT_b:-}" && echo | tee -a $_errlog >&2  || :
+    # end w/blank line
+
+}
+
+# 'errlog' tests:
+  #   errlog ho ho
+  #   errlog -q ho ho ho
+  #   errlog -qv ho ho ho || true
+  #   errlog -qvp ho ho ho || true
+  #   errlog -vp ho ho ho || true
+  #   echo yip
+  #
+  #   echo -e 'a\nb\nc'|errlog -
+  #   echo -e 'a\nb\nc'|errlog -v -
+  #   echo -e 'a\nb\nc'|errlog -sv -
+  #   echo -e 'a\nb\nc'|errlog -p "$ourname:skh khsj: " -
+  #   echo -e 'a\nb\nc'|errlog -p || die -3 bye now
+
+  #  # 08:58:06 Sat 100109 8j 5 1188 /usr/local/7Rq/lib/cur
+  #  # tigris rodmant $ bash -c 'source errlog.shinc; _errlog=/tmp/foo ;errlog -w hi' test00
+  #  test00:WARNING:hi
+  #  
+  #  # 08:58:18 Sat 100109 8j 5 1188 /usr/local/7Rq/lib/cur
+  #  # tigris rodmant $ bash -c 'source errlog.shinc; _errlog=/tmp/foo ;errlog -s -w hi' test00
+  #  test00:WARNING:hi
+  #  
+  #  # 09:03:37 Sat 100109 8j 5 1188 /usr/local/7Rq/lib/cur
+  #  # tigris rodmant $ bash -c 'source errlog.shinc; _errlog=/tmp/foo ;errlog -v -w hi' test00
+  #  100109 09:04:21
+  #  test00:WARNING:hi
+  #  
+  #  # 09:04:22 Sat 100109 8j 5 1188 /usr/local/7Rq/lib/cur
+  #  # tigris rodmant $ bash -c 'source errlog.shinc; _errlog=/tmp/foo ;errlog -vs -w hi' test00
+  #  100109 09:04:31 test00:WARNING:hi
+  
+die()
+{
+  # -------------------------------------------------------------------- 
+  # Synopsis: Exit script, echoing your msg, assumes you want a
+  # nonzero exit code.  Logs your msg using our 'errlog' function.
+  # -------------------------------------------------------------------- 
+  # external dependencies: 
+  #   if '_our_cleanup' exists as a function it is run
+
+  local msg script_exitstat
+  local ourname=${0##*/}
+
+  case ${1:-} in
+    -e)
+      shift
+      script_exitstat=$[${1:--21} + 0]
+        # arithmetic ensures end up w/an integer
+    ;;
+    *)
+      :     ${script_exitstat:=-21}
+        # default exit code is -21
+    ;;
+  esac
+
+  msg=${*:-aborting $ourname}
+  errlog -f $FUNCNAME -sv $msg
+
+  errlog -q "  exiting w/exit code [$script_exitstat]"
+
+  trap - EXIT
+    # reset EXIT trap
+
+  if type _our_cleanup &>/dev/null
+  then
+    _our_cleanup || true
+  fi
+
+  builtin exit $script_exitstat
+    # end of control flow here; ie script exits
+    
+}

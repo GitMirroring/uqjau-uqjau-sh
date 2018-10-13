@@ -1,0 +1,124 @@
+#!/bin/false -meant2bsourced
+
+# ====================================================================
+# RCS INFORMATION (do not touch fields bounded by $)
+# --------------------------------------------------------------------
+#     $Date: 2012/07/22 12:14:07 $   (GMT)
+# $Revision: 1.5 $
+#   $Author: rodmant $ (aka last changed by)
+#   $Locker: rodmant $
+#   $Source: /usr/local/7Rq/package/cur/sh-2010.12.12/shar/lib/RCS/_pipestatusok.shinc._m4,v $
+#      $Log: _pipestatusok.shinc._m4,v $
+#      Revision 1.5  2012/07/22 12:14:07  rodmant
+#      *** empty log message ***
+#
+#      Revision 1.4  2011/12/31 17:53:16  rodmant
+#      *** empty log message ***
+#
+#      Revision 1.3  2010/10/23 03:07:39  rodmant
+#      *** empty log message ***
+#
+# --------------------------------------------------------------------
+
+# ====================================================================
+# Copyright (c) 2009, 2010 Tom Rodman <Rodman.T.S@gmail.com>
+# --------------------------------------------------------------------
+
+# == Software License ==
+# This file is part of uqjau.
+#
+# uqjau is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# uqjau is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with uqjau.  If not, see <http://www.gnu.org/licenses/>.
+# ---
+
+_pipestatusok()
+{
+
+  # -------------------------------------------------------------------
+  # Synopsis: (custom bash function) Put _pipestatusok after a pipe
+  # usage: [_pipestatusok_ID="your comments"] _pipestatusok
+  #
+  #  Ex: 
+  #    foo|bar|thud;_pipestatusok || exit $?
+  #
+  #  Ex: 
+  #    foo|bar|thud;_pipestatusok_ID="describe your pipe" _pipestatusok  || exit $?
+  #      # ( _pipestatusok_ID env var is private to _pipestatusok function )
+  # --------------------------------------------------------------------
+  # Rating: tone: tool used: yes stable: y noteworthy: somewhat
+  # --------------------------------------------------------------------
+  # Files: depends on $_29lib/errlog.shinc
+  # --------------------------------------------------------------------
+
+  # Keep in mind, alternative to $FUNCNAME is 'set -o pipefail'.
+
+  _pipestatus=( "${PIPESTATUS[@]}" ) 
+
+  if ! test $# = 0
+  then
+    errlog -e "$FUNCNAME: arguments required"
+    return 1
+  fi
+
+  # --------------------------------------------------------------------
+  # save exit code for last command in pipe
+  # --------------------------------------------------------------------
+  local final_array_key=$[${#_pipestatus[*]} -1]
+
+  if test "$final_array_key" = 0
+  then
+    errlog -e "$FUNCNAME: last command not a pipeline, PIPESTATUS had just one element"
+    return 1
+  fi
+
+  ## save, then remove final entry in _pipestatus array
+  
+  local final_command_retval=${_pipestatus[$final_array_key]}
+  unset _pipestatus[$final_array_key]
+
+  ## read each element, fail if any are nonzero
+
+  local _pipestatus_stg=${_pipestatus[*]}
+  _pipestatus_stg=${_pipestatus_stg// /}
+    # remove spaces
+  let _pipestatus_stg+=0 || :
+  if test $_pipestatus_stg -ne 0
+  then
+
+    errlog -e $FUNCNAME: process inside pipe \
+      w/nonzero status, PIPESTATUS: "[${_pipestatus[*]} $final_command_retval]"
+
+    if test -n "${_pipestatusok_ID:-}"
+    then
+      errlog -q "  pipe id: $_pipestatusok_ID" 
+    fi
+    return 1
+
+  fi
+
+  # --------------------------------------------------------------------
+  # each process inside pipe returned zero
+  # last process may or may not have returned zero
+  # --------------------------------------------------------------------
+  return $final_command_retval
+
+}
+
+#test cases, run these inside the script containing _pipestatusok:
+  #(set +e;true|true|false;_pipestatusok; echo _pipestatusok returned $?);echo
+  #(set +e;false|true|false;_pipestatusok; echo _pipestatusok returned $?);echo
+  #(set +e;false|true|false;_pipestatusok "${PIPESTATUS[@]}"; echo _pipestatusok returned $?);echo
+  #(set +e;_pipestatusok 0 1 4 0 5; echo _pipestatusok returned $?);echo
+  #(set +e;true;_pipestatusok; echo _pipestatusok returned $?);echo
+  #(set +e;true|true|true;_pipestatusok; echo _pipestatusok returned $?);echo
+  #exit 0

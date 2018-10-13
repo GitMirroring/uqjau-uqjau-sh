@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+
+# ====================================================================
+# Copyright (c) 2009, 2010 _Tom_Rodman_email
+# --------------------------------------------------------------------
+
+# -- Software License --
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# ---
+
+# ====================================================================
+# RCS INFORMATION (do not touch fields bounded by $)
+# --------------------------------------------------------------------
+#     $Date: 2012/07/22 12:14:07 $   (GMT)
+# $Revision: 1.9 $
+#   $Author: rodmant $ (aka last changed by)
+#   $Locker: rodmant $
+#   $Source: /usr/local/7Rq/package/cur/sh-2010.12.12/shar/lib/RCS/_hostname_short.shinc._m4,v $
+#      $Log: _hostname_short.shinc._m4,v $
+#      Revision 1.9  2012/07/22 12:14:07  rodmant
+#      *** empty log message ***
+#
+#      Revision 1.5  2012/01/19 00:56:18  rodmant
+#      *** empty log message ***
+#
+#      Revision 1.4  2012/01/19 00:54:40  rodmant
+#      *** empty log message ***
+#
+# --------------------------------------------------------------------
+
+_SH__hostname_short
+
+return 0 2>/dev/null || true
+  # return works when we're sourced
+
+_hostname_short

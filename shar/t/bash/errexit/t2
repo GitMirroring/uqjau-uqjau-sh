@@ -1,0 +1,11 @@
+#!/bin/bash
+
+if bash -c '(set -e; (seq 3|while read X; do ( shopt -o errexit;false; echo FAIL1;);done );echo FAIL2;)'
+then
+  echo test FAILED.
+  exit 1
+else
+  exit 0
+fi
+
+# fails for bash 3.2.25(1)-release, passes for 4.1.10(4)-release

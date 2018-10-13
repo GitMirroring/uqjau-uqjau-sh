@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -ue
+
+# --------------------------------------------------------------------
+# Synopsis: # Test script to show that bash can read text lines 
+# from STDIN via: 
+#   tr \\n \\0 |xargs -0 ...
+# and safely pass each line as a CLI arg to it's own custom
+# echo function, to echo back exactly what it came from STDIN.
+# --------------------------------------------------------------------
+# Usage: ourname [-v]
+# --------------------------------------------------------------------
+# Options:
+#   -v            Run 'set -x'
+# --------------------------------------------------------------------
+
+# ====================================================================
+# Copyright (c) 2014 _Tom_Rodman_email
+# --------------------------------------------------------------------
+
+# == Software License ==
+# This file is part of uqjau.
+#
+# uqjau is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# uqjau is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with uqjau.  If not, see <http://www.gnu.org/licenses/>.
+# --------------------------------------------------------------------
+
+# ==================================================
+# parse commandline switches
+# ==================================================
+
+OPT_v=
+while getopts v opt_char
+do
+   # save info in an "OPT_*" env var.
+   [[ $opt_char != \? ]] && eval OPT_${opt_char}="\"\${OPTARG:-TRUE}\"" ||
+     exit 1 &>/dev/null
+done
+shift $(( $OPTIND -1 ))
+unset opt_char
+
+###
+  
+_echo()
+{
+  # adds back a \n to each line
+  echo "$1"
+}
+export -f _echo
+
+### main
+[[ -n ${OPT_v:-} ]] && set -x || :
+
+tr \\n \\0|
+xargs -0 bash -c 'for line;do _echo "$line";done' leftscript
+
+### test case
+#  # 08:49:37 Sat 140419 3j 2 3237 w1 /usr/local/7Rq/package/cur/sh-2010.12.12/shar/bin
+#  # odin rodmant $ zcat ~/db/randomtext0.gz|md5sum; zcat ~/db/randomtext0.gz|passthruTextFilterXargs_sh|md5sum
+#  50b94114c3ab5a6d57ef46db7890ebd2  -
+#  50b94114c3ab5a6d57ef46db7890ebd2  -
+

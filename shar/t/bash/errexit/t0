@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+
+foo() { (for x in a b c; do (echo wanted-only-once;false;date);done ); }
+
+foo || :
+
+count=$(foo |egrep -c wanted-only-once)
+
+if [[ $count == 1 ]];then
+  exit 0
+else
+  exit 1
+fi

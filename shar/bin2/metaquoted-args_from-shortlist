@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+
+# ==================================================================== 
+# Synopsis: metaquote args on STDIN using output from shell's xtrace option.
+# ==================================================================== 
+# Rating: tone: tool used: yes  stable: n TBDs: y interesting: y comments: called by at least 1 other script
+# -------------------------------------------------------------------- 
+# TBD: add more examples/help
+
+# ====================================================================
+# Copyright (c) 2010 Tom Rodman <Rodman.T.S@gmail.com>
+# --------------------------------------------------------------------
+
+# -- Software License --
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# ---
+
+## main
+tr \\n \\0|xargs -0 bash -c \
+  '
+   eval "$(_29r_dirdefs)"
+   source $_29lib/requote_args_using_xtrace.shinc 
+   requote_args_using_xtrace "$@"
+  ' -
+exit $?
+
+## end of script
+
+# test case
+# 
+#   # 10:02:32 Sun 100314 5j tty4 2856 /usr/local/7Rq/scommands/cur
+#   # neon adm_tsr $ echo -e 'a\nb c\n\\\\\n;\nx=5\nx>8\ny<7\nhi!'|$_c/metaquoted-args_from-shortlist
+#   a 'b c' '\\' ';' x=5 'x>8' 'y<7' 'hi!'
+# 
+
+# Example showing an eval must be used to decode the added quoting:
+# 
+#   # 10:25:10 Sun 100314 19j 1 996 ~
+#   # tigris rodmant $ bash -c 'echo fails/no eval:; for x in  $1; do echo "$x";done;echo works:;eval for x in  $1\; do echo \"\$x\"\;done' - "$(echo -e 'a\nb c\n\\\\\n;\nx=5\nx>8\ny<7\nhi!\na\ b'|$_c/metaquoted-args_from-shortlist)"
+#   fails/no eval:
+#   a
+#   'b
+#   c'
+#   '\\'
+#   ';'
+#   x=5
+#   'x>8'
+#   'y<7'
+#   'hi!'
+#   'a\
+#   b'
+#   works:
+#   a
+#   b c
+#   \\
+#   ;
+#   x=5
+#   x>8
+#   y<7
+#   hi!
+#   a\ b

@@ -1,0 +1,138 @@
+#!/bin/false -meant2bsourced
+
+requote_args_using_xtrace()
+{
+shopt -u nullglob
+  # default setting for bash
+  # ex
+  #   $ shopt nullglob; echo [a-z]NotaPathName
+  #   nullglob        off
+  #   [a-z]NotaPathName
+
+local tmp
+# --------------------------------------------------------------------
+# Synopsis: Use shell xtrace option to meta quote "$@".
+# Our output string may be:
+#   - written to a script file and later run by invoking the script.
+#   - run in current shell as in:
+#     eval OUROUTPUTHERE
+#   - run by bash as in
+#     echo OUROUTPUTHERE|bash
+# --------------------------------------------------------------------
+# Rating: tone: debug tool used: yes stable: y TBDs: n interesting: y noteworthy: y
+# --------------------------------------------------------------------
+
+# limitation: leading env var assignments (Ex: foo=hi ls bar),
+# are not supported, the quoting provided just does not work,
+# so you must ensure that these leading environmental variable
+# assignments are stripped off
+
+# ====================================================================
+# Copyright (c) 2009, 2010 Tom Rodman <Rodman.T.S@gmail.com>
+# --------------------------------------------------------------------
+
+# == Software License ==
+# This file is part of uqjau.
+#
+# uqjau is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# uqjau is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with uqjau.  If not, see <http://www.gnu.org/licenses/>.
+# ---
+
+if test $# = 0
+then
+  echo $FUNCNAME:ERROR:nothing to do, args needed >&2
+  return 1
+fi
+
+## key step:
+out=$((set -o xtrace;: "$@") 2>&1)
+  # xtrace option shows us quoting for our args
+
+## Cleanup $out
+#  only 1 of the next 4 'left trims' is expected to change $out:
+out=${out#+++++ }
+  # if $FUNCNAME is eval'd three times there are five "+" chars
+out=${out#++++ }
+  # if $FUNCNAME is eval'd twice there are four "+" chars
+out=${out#+++ }
+  # if $FUNCNAME is eval'd there are three "+" chars
+out=${out#++ }
+  # xtrace prepends the '++ '; ': ' is from our code shown above.
+  # We strip these 5 left most chars.
+
+# Would be nice to support any level of evals, (hence any no.
+# of '+' chars) but I prefer to be ultra safe on the regex; and
+# prefer not to fork to perl or egrep
+
+## err checking
+case "$out" in
+  ": "*)
+    out=${out#: }
+      # good case, final left trim of leading colon and space char
+  ;;
+  *)
+    {
+    echo "$FUNCNAME:ERROR: [$out] is in unexpected format, internal $FUNCNAME error?"
+    echo "  possible cause: too many subshells"
+    } >&2
+    return 2
+  ;;
+esac
+
+if ! test -n "$out"
+then
+  echo "${ourname:+$ourname:}$FUNCNAME:ERROR:internal script error" >&2
+  return 1
+else
+  # success/return our results:
+  echo "$out"
+    # double quotes required, for example to preserve a \n char
+fi
+}
+
+# Ex test case
+#
+#   # 17:13:27 Sun 090531 2j 10 1139 ~
+#   # tigris rodmant $ cat /tmp/9dta
+#   echo "hi
+#   ho"
+#   # 17:14:12 Sun 090531 2j 10 1139 ~
+#   # tigris rodmant $ fip=$(</tmp/9dta)
+#   # 17:14:17 Sun 090531 2j 10 1139 ~
+#   # tigris rodmant $ echo "$fip"
+#   echo "hi
+#   ho"
+#   # 17:14:22 Sun 090531 2j 10 1139 ~
+#   # tigris rodmant $ echo "$fip"|bash
+#   hi
+#   ho
+#   # 17:14:26 Sun 090531 2j 10 1139 ~
+#   # tigris rodmant $ eval "$fip"
+#   hi
+#   ho
+#   # 17:14:34 Sun 090531 2j 10 1139 ~
+#   # tigris rodmant $ bar=$(eval requote_args_using_xtrace   "$fip")
+#   # 17:14:40 Sun 090531 2j 10 1139 ~
+#   # tigris rodmant $ echo "$bar"
+#   echo 'hi
+#   ho'
+#   # 17:14:52 Sun 090531 2j 10 1139 ~
+#   # tigris rodmant $ eval "$bar"
+#   hi
+#   ho
+#   # 17:14:56 Sun 090531 2j 10 1139 ~
+#   # tigris rodmant $ eval "$(eval requote_args_using_xtrace   "$fip")"
+#   hi
+#   ho
+#   # 17:15:06 Sun 090531 2j 10 1139 ~
+#   # tigris rodmant $

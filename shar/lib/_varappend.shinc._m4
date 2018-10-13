@@ -1,0 +1,49 @@
+#!/bin/false -meant2bsourced
+
+# ====================================================================
+# Copyright (c) 2009, 2010 Tom Rodman <Rodman.T.S@gmail.com>
+# --------------------------------------------------------------------
+
+# -- Software License --
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# ---
+
+_var_append()
+{
+  # --------------------------------------------------------------------
+  # Synopsis: Append text to value of a pre-existing env var.
+  #   ${3:-$'\n'}"$2" appended to value of env var $1. ie delimiter
+  #   defaults to \n, but can be set from $3.
+  # --------------------------------------------------------------------
+  # Rating: tone: script-support tool used: rarely  stable: y TBDs: n noteworthy: somewhat comment: under used?
+  # --------------------------------------------------------------------
+
+  local varname=$1 append=${2:-} dlim=${3:-$'\n'}
+
+  if [[ ! -n $varname ]]; then
+    return 1
+  fi
+
+  case $varname in
+    [_a-zA-Z]*)
+    ;;
+    *)
+      return 2
+    ;;
+  esac
+
+  eval $varname=\"\${$varname:+\$varname}\${$varname:+\$dlim}\$append\"
+    # tests OK for 'set -u'
+}
+

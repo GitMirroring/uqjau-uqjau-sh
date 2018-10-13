@@ -1,0 +1,34 @@
+#!/bin/bash 
+set -eu
+foo()
+{
+  false
+  : $FUNCNAME: after false
+}
+export -f foo
+
+zam()
+{
+  (
+  set -e
+  false
+  : $FUNCNAME: after false
+  )
+}
+export -f zam
+
+while read code; do
+  echo "test-code: [$code]"
+  echo "$code; : after test-code" |bash -exu || echo forked bash retval: $?
+  echo
+done <<\_EHOD
+  foo
+  foo|:;echo foo retval: ${PIPESTATUS[0]} 
+  ! foo
+  if foo;then :;fi
+  bar=$(set -e;foo)
+  foo || fail=1; echo fail: \[${fail:-}]
+  (foo)
+  zam
+  ! zam
+_EHOD
